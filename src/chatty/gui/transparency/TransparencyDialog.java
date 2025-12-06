@@ -17,7 +17,10 @@ import javax.swing.JComboBox;
 import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JList;
+import javax.swing.JSlider;
 import javax.swing.JToggleButton;
+import javax.swing.event.ChangeEvent;
+import javax.swing.event.ChangeListener;
 
 /**
  *
@@ -44,7 +47,8 @@ public class TransparencyDialog extends JDialog {
     private final JComboBox<DockContent> selection = new JComboBox<>();
     private final JButton toggleButton = new JButton("Toggle Transparency");
     private final JCheckBox clickThroughNative = new JCheckBox("Click-through (Windows OS only)");
-    private final JComboBox<Integer> colorTransparency = new JComboBox<>();
+    private final JSlider colorTransparency = new JSlider(0, 100);
+    private final JLabel colorTransparencyValue = new JLabel();
     private final JButton refreshButton = new JButton(new ImageIcon(AdminDialog.class.getResource("view-refresh.png")));
     private final JToggleButton toggleHelpButton = new JToggleButton("Help");
     private final JLabel help = new JLabel("<html><body style='width:320px;'>"+SettingsUtil.getInfo("info-transparency.html", null));
@@ -56,9 +60,10 @@ public class TransparencyDialog extends JDialog {
         
         setLayout(new GridBagLayout());
         
-        for (int i=10;i<=100;i+=10) {
-            colorTransparency.addItem(i);
-        }
+        colorTransparency.setMajorTickSpacing(10);
+        colorTransparency.setMinorTickSpacing(5);
+        colorTransparency.setPaintTicks(true);
+        colorTransparency.setPaintLabels(true);
         
         clickThroughNative.setToolTipText("The transparent window ignores any mouse clicks.");
         
@@ -72,8 +77,12 @@ public class TransparencyDialog extends JDialog {
         add(toggleButton, GuiUtil.makeGbc(2, 0, 1, 1));
         add(clickThroughNative, GuiUtil.makeGbc(0, 1, 2, 1, GridBagConstraints.EAST));
         add(setHotkeyButton, GuiUtil.makeGbc(2, 1, 1, 1, GridBagConstraints.EAST));
-        add(new JLabel("Window Background Transparency (%):"), GuiUtil.makeGbc(0, 2, 2, 1, GridBagConstraints.EAST));
-        add(colorTransparency, GuiUtil.makeGbc(2, 2, 1, 1, GridBagConstraints.WEST));
+        add(new JLabel("Window Background Transparency (%):"), GuiUtil.makeGbc(0, 2, 1, 1, GridBagConstraints.EAST));
+        gbc = GuiUtil.makeGbc(1, 2, 2, 1);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.weightx = 1;
+        add(colorTransparency, gbc);
+        add(colorTransparencyValue, GuiUtil.makeGbc(3, 2, 1, 1, GridBagConstraints.WEST));
         add(toggleHelpButton, GuiUtil.makeGbc(0, 10, 1, 1, GridBagConstraints.WEST));
         add(help, GuiUtil.makeGbc(0, 11, 3, 1, GridBagConstraints.WEST));
         help.setVisible(false);
@@ -94,10 +103,17 @@ public class TransparencyDialog extends JDialog {
             TransparencyManager.setClickThrough(clickThroughNative.isSelected());
         });
         
-        colorTransparency.addItemListener(e -> {
-            if (colorTransparency.getSelectedItem() != null) {
-                TransparencyManager.setColorTransparency((Integer) colorTransparency.getSelectedItem());
+        colorTransparency.addChangeListener(new ChangeListener() {
+
+            @Override
+            public void stateChanged(ChangeEvent e) {
+                int value = colorTransparency.getValue();
+                updateColorTransparencyValue(value);
+                if (!colorTransparency.getValueIsAdjusting()) {
+                    TransparencyManager.setColorTransparency(value);
+                }
             }
+
         });
         
         refreshButton.addActionListener(e -> {
@@ -114,9 +130,14 @@ public class TransparencyDialog extends JDialog {
         });
         
         clickThroughNative.setSelected(TransparencyManager.getClickThrough());
-        colorTransparency.setSelectedItem(TransparencyManager.getColorTransparency());
+        colorTransparency.setValue(TransparencyManager.getColorTransparency());
+        updateColorTransparencyValue(colorTransparency.getValue());
     }
-    
+
+    private void updateColorTransparencyValue(int value) {
+        colorTransparencyValue.setText(value+"%");
+    }
+
     public void refresh() {
         selection.removeAllItems();
         selection.setRenderer(new DefaultListCellRenderer() {
